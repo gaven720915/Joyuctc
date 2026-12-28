@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>森林北｜单品测算</title>
+<meta name="theme-color" content="#124c46">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="从实付价、履约、退货和获客成本，测算单件收益与本批现金需求。">
+<style>
+:root{--ink:#183c38;--green:#124c46;--muted:#57736d;--rust:#994f32;--paper:#faf9f4;--line:#d9e0da;--mint:#e8f0e9;--sand:#f6eae1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.62 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1260px;margin:auto;padding:28px clamp(16px,4vw,54px) 45px}
+header,.tools,.tabs,.head,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:2px solid var(--green);padding-bottom:14px;font-weight:600;letter-spacing:.12em}
+header small{letter-spacing:.03em;color:var(--muted)}
+button{cursor:pointer;background:transparent;color:var(--green);border:1px solid #bfcfc6;font:inherit;font-weight:550;padding:8px 14px;border-radius:8px}
+button:hover{background:var(--mint)}
+button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b48159;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4vw,42px);font-family:Georgia,"Songti SC","SimSun",serif;letter-spacing:.035em;line-height:1.28}
+h2{font-size:19px;line-height:1.45}
+h2 i{font:italic 18px Georgia;color:var(--rust);margin-right:9px}
+h3{font-size:14px;color:var(--green);margin:17px 0 7px}
+.intro{padding:22px 0 16px}
+.intro p{font-size:14px;color:var(--muted);margin-top:8px}
+.intro strong{color:var(--rust)}
+.tools,.tabs{flex-wrap:wrap;gap:8px}
+.tools{margin-bottom:16px}
+.grid{display:grid;grid-template-columns:minmax(340px, .96fr) minmax(0,1.75fr);gap:18px;align-items:start}
+section,aside{background:#fffefa;border:1px solid var(--line);border-radius:14px;padding:20px}
+aside{min-width:0}
+.note,small{font-size:13px;color:var(--muted)}
+.note{margin-top:10px}
+#careNameRow{margin-top:12px}
+#fields{display:grid;gap:0}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:0}
+.unit{display:flex;align-items:center;color:var(--muted);gap:5px;background:#f5f7f2;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input{appearance:textfield;-moz-appearance:textfield;color:var(--green);font-family:inherit;font-size:16px;font-weight:600;flex:1;background:transparent;min-width:0;width:100%;border:none;padding:0;line-height:1.45}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none}
+.unit:has(input[aria-invalid=true]){border-color:var(--rust);background:var(--sand)}
+#insured{width:100%;min-width:0;cursor:pointer;background:transparent;border:0;color:var(--green);font-family:inherit;font-size:16px;font-weight:600;height:1.45em;padding:0}
+#premiumRow:has(input:disabled){color:var(--muted)}
+#premiumRow:has(input:disabled) .unit{background:#f3f3ef}
+#premium:disabled{cursor:not-allowed}
+#insuranceNote{margin-top:7px}
+#result{display:grid;gap:15px;min-width:0}
+.hero{background:var(--green);color:#fff;padding:22px 24px}
+.hero .head{align-items:baseline;flex-wrap:wrap}
+.hero small{color:#d0e4db}
+.hero h2{font-weight:550}
+.kpis{display:grid;grid-template-columns:1.2fr .9fr .9fr;gap:14px;margin:17px 0}
+.kpis>div+div{border-left:1px solid #ffffff47;padding-left:16px}
+.kpis b{font-size:clamp(23px,2.3vw,36px);display:block;font-weight:550;line-height:1.25;overflow-wrap:anywhere}
+.hero p{border-top:1px solid #ffffff47;padding-top:12px;font-size:14px;color:#eef6f2}
+#state{font-size:13px;font-weight:600;background:#d6ebde;color:var(--green);border-radius:6px;padding:3px 9px}
+#state.fail,.warn{background:var(--sand);color:var(--rust)}
+.warn{padding:12px;border-radius:6px;margin-top:10px;font-size:14px}
+[hidden]{display:none!important}
+.metrics{display:grid;grid-template-columns:1fr 1fr;column-gap:21px;margin-top:9px}
+.row{font-size:14px;line-height:1.5;padding:8px 0;border-bottom:1px solid var(--line)}
+.row b{text-align:right;font-size:16px;overflow-wrap:anywhere}
+.neg{color:var(--rust)}
+caption{text-align:left;font-size:13px;color:var(--muted);padding:5px 0}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+td,th{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;font-weight:500;color:var(--muted);background:#f2f5ef}
+th:first-child,td:first-child{text-align:left;padding-left:8px}
+td:last-child,th:last-child{padding-right:8px}
+tr.base{font-weight:bold;background:var(--mint)}
+#scenario,#channel{overflow-x:auto}
+.breakdown{display:flex;overflow:hidden;height:10px;border-radius:4px;margin:14px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.chips span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:var(--c)}
+footer{border-top:2px solid var(--green);padding-top:12px;margin-top:20px}
+footer p{margin:5px 0;color:var(--muted);font-size:13px}
+footer b{color:var(--ink)}
+#error{position:sticky;top:10px;border:1px solid var(--rust)}
+@media screen and (max-width:910px){.grid{grid-template-columns:1fr}#fields{grid-template-columns:1fr 1fr;column-gap:22px}#result{grid-row:1}aside{grid-row:2}.inputs{column-gap:9px}.grid{display:flex;flex-direction:column}.grid>*{width:100%}.jump{display:inline-block!important}}
+.jump{display:none;color:var(--green);font-size:14px}
+@media screen and (max-width:640px){.intro p{font-size:13px}header{letter-spacing:normal}main{padding-top:16px}.head{flex-wrap:wrap}#fields{grid-template-columns:1fr}.metrics{grid-template-columns:1fr}.kpis{gap:9px;grid-template-columns:1fr 1fr}.kpis>div:first-child{grid-column:1/-1}.kpis>div:nth-child(2){padding:0;border:0}.kpis>div:first-child b{font-size:37px}button{padding:7px 9px;font-size:14px}section,aside,.hero{padding:16px}.tabs{gap:6px}table,th{font-size:12px}td,th{padding:6px 3px}.row{padding:6px 0}h2{font-size:18px}}
+.printOnly{display:none}
+@page{size:A4;margin:12mm 13mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ html,body{width:auto;height:auto;overflow:visible;background:white;color:var(--ink)}
+ body{font-size:9pt;line-height:1.42}
+ main{max-width:none;margin:0;padding:0}
+ .tools,.jump,.unit input,.unit select,.intro p{display:none!important}
+ .grid,#result:not([hidden]),#fields,.metrics,.inputs{display:block;overflow:visible}
+ .printOnly{display:inline}
+ header{font-size:9pt;letter-spacing:0;padding-bottom:4pt}
+ .intro{padding:6pt 0}
+ h1{font-size:17pt}
+ h2{font-size:11.5pt}h2 i{font-size:12pt}
+ h3{font-size:9.5pt;margin:5pt 0 2pt}
+ h1,h2,h3,.head,thead{page-break-after:avoid;break-after:avoid}
+ .intro,.head,.hero,#fields>div,.metrics .row,.chips,.breakdown,tr,.warn,.note,footer p{
+   page-break-inside:avoid;break-inside:avoid
+ }
+ p{orphans:2;widows:2}
+ section,aside,footer{border:0;border-radius:0;background:white;padding:0;margin:0;overflow:visible;page-break-inside:auto;break-inside:auto}
+ #edit{border-top:1px solid var(--line);padding-top:5pt}
+ #careNameRow{display:block;margin:4pt 0 2pt;color:var(--muted);font-size:10pt;line-height:1.5}
+ #careNameRow .unit{display:inline;padding:0 0 0 8pt;border:none;background:transparent}
+ #printName{font-size:11pt;font-weight:650;color:var(--ink);white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-all}
+ #fields,.metrics{font-size:0;line-height:0}
+ #fields>div,.metrics .row{display:inline-block;width:50%;vertical-align:top;line-height:1.42;font-size:9pt}
+ #fields>div:nth-child(odd),.metrics .row:nth-child(odd){padding-right:9pt}
+ #fields>div:nth-child(even),.metrics .row:nth-child(even){padding-left:9pt}
+ .inputs label{display:block;padding:2pt 0;border-bottom:.5pt solid var(--line);font-size:8.8pt;line-height:1.43}
+ .inputs .unit{display:inline;float:right;margin-left:4pt;max-width:55%;text-align:right;padding:0;border:none;background:none;color:var(--muted);font-size:8pt;overflow-wrap:anywhere}
+ .inputs label:after,.metrics .row:after{content:"";display:block;clear:both}
+ .inputs .printOnly{font-size:9pt;color:var(--ink);font-weight:600;margin-right:3pt}
+ .note,small,footer p,.chips{font-size:8.4pt;line-height:1.45}
+ .note{margin:4pt 0 0}
+ #insuranceNote{margin-top:3pt;font-size:8pt;line-height:1.35}
+ #premiumRow:has(input:disabled) .unit{background:none}
+ .hero{padding:7pt 9pt;border:1pt solid var(--green);margin-top:7pt;color:var(--ink);background:#f0f6f3;border-radius:5pt}
+ .hero small,.hero p{color:var(--ink)}
+ .hero h2,.kpis b{color:var(--green)}
+ .hero p{padding-top:5pt;border-top:.5pt solid var(--line);font-size:9pt}
+ #state{font-size:9pt;padding:2pt 6pt}
+ .kpis{display:table;table-layout:fixed;width:100%;margin:5pt 0}
+ .kpis>div{display:table-cell;width:33.33%;vertical-align:top}
+ .kpis>div+div{border-left:.5pt solid var(--line);padding-left:9pt}
+ .kpis b,.kpis>div:first-child b{font-size:16pt}
+ #result section+section,footer{margin-top:9pt;padding-top:6pt;border-top:1pt solid var(--green)}
+ /* Keep this short block and its heading together if the page is nearly full. */
+ #batch{display:inline-block;width:100%;vertical-align:top;page-break-inside:avoid;break-inside:avoid}
+ .metrics{margin:3pt 0 0}
+ .metrics .row{padding:3pt 0;overflow-wrap:anywhere}
+ .row b{font-size:9pt;float:right;max-width:55%;margin-left:4pt;word-wrap:break-word}
+ .breakdown{height:5pt;margin:6pt 0 4pt;page-break-after:avoid;break-after:avoid}
+ .chips{display:block}
+ .chips span{display:inline-block;margin-right:7pt}
+ #channel,#scenario{overflow:visible;width:100%;max-height:none}
+ table{margin:4pt 0 0;table-layout:fixed;width:100%;page-break-inside:auto;break-inside:auto}
+ thead{display:table-header-group}
+ tbody{display:table-row-group}
+ th,td{font-size:9pt;white-space:normal;overflow-wrap:anywhere;word-wrap:break-word;padding:3pt 4pt}
+ th:first-child,td:first-child{width:27%}
+ .warn,#error{position:static;padding:5pt;margin-top:4pt;font-size:9pt}
+ footer p{margin:4pt 0 0}
+}
+#startup{max-width:32rem;margin:10vh auto;padding:24px;line-height:1.8}
+#startup h1{font-size:26px;margin-bottom:14px}
+#startup p{margin:12px 0}
+#startup a{display:block;background:var(--green);color:white;text-align:center;text-decoration:none;border-radius:12px;padding:12px}
+#startup code{display:block;overflow-wrap:anywhere;user-select:all;font-size:15px}
+html:not(.ready) main,.ready #startup,.touch{display:none!important}
+@media screen{
+html{scroll-padding-top:12px}
+button,select{touch-action:manipulation}
+button,input,select{-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.5;cursor:default}
+button{min-height:44px}
+.unit{min-height:44px}
+.unit:focus-within{border-color:var(--green);background:white;box-shadow:0 0 0 2px #124c4619}
+input:focus,select:focus{outline:none}
+#insured{appearance:none;-webkit-appearance:none}
+.unit:has(select):after{content:"";border:solid var(--green);border-width:0 2px 2px 0;width:7px;height:7px;transform:rotate(45deg);margin:0 6px 4px 0;pointer-events:none}
+#premium:disabled{color:transparent;-webkit-text-fill-color:transparent}
+#premium:disabled::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted)}
+#premiumRow.off .unit{position:relative}
+#premiumRow.off .unit:before{content:'不计入';position:absolute;left:9px;color:var(--muted);font-size:14px}
+#premiumRow.off input::placeholder{-webkit-text-fill-color:transparent;color:transparent}
+.tools{justify-content:space-between}
+header small{display:none}
+#shareLink{display:block!important;white-space:nowrap;font-size:14px}
+#copyPanel{background:#fffefa;color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px;width:calc(100% - 32px);max-width:420px}
+#copyPanel::backdrop{background:#102a2966}
+#copyText{width:100%;height:170px;margin:12px 0;line-height:1.6;font-family:inherit;font-size:16px;color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:8px}
+#toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));background:#153c37;color:white;padding:12px 18px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;border-radius:12px;z-index:8}
+#edit input,#edit select{font-size:16px}
+}
+@media screen and (max-width:910px){
+:root{--paper:#f4f6f2;--ink:#163d36;--muted:#516c65;--line:#dce4de}
+body{font-size:16px;line-height:1.5}
+main{padding:0 14px calc(26px + env(safe-area-inset-bottom));margin:0 auto;max-width:680px}
+header{padding:8px 0;border:none;font-size:13px;letter-spacing:0;gap:6px}
+header span{font-weight:600}
+#shareLink{border:none;padding:4px;min-height:40px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.intro,.tools>.tabs:last-child,.jump,#result .hero,.grid>a{display:none!important}
+.tools{margin:0 0 10px;display:block}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#tabs button{font-size:14px;line-height:1.2;padding:0 2px;min-width:0;background:#fff;border-color:var(--line);border-radius:10px;white-space:nowrap}
+#tabs button[aria-pressed=true]{background:#124c46;border-color:#124c46}
+#quick{display:block!important;border-radius:16px;position:sticky;top:0;z-index:4;background:#124c46;color:white;box-shadow:0 4px 14px #113e3214;overflow:hidden}
+#quick .live{padding:12px 15px 10px;display:flex;align-items:center;justify-content:space-between;gap:7px}
+#quick span{display:block;color:#d1e6df;font-size:13px}
+#quick b{display:block;font-size:clamp(18px,5.5vw,25px);line-height:1.25;font-weight:550;overflow-wrap:anywhere}
+#quick .live>div{min-width:0;flex:1}
+#quick .live>div:first-child{flex:1.23}
+#quick .live>div:first-child b{font-size:clamp(23px,6.9vw,30px);color:#fff2c8}
+#quick .live>div+div{border-left:1px solid #ffffff35;padding-left:12px}
+#quick .nav{display:flex;align-items:center;justify-content:space-between;gap:4px;border-top:1px solid #ffffff29;padding:0 8px 0 14px;background:#0c433d}
+#liveStatus{font-weight:550;color:#ffebbe;font-size:13px;flex:1}
+#quick button{padding:0 7px;color:white;border:0;font-weight:500;font-size:14px;min-height:42px}
+#quick button:hover{background:#ffffff14}
+#quick button[aria-pressed=true]{background:transparent;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+#quick button[aria-pressed=false]{color:#c5e2d7}
+#hint{display:block!important;font-size:13px;padding:10px 2px;color:var(--muted)}
+.grid{display:block}
+#edit,#result section{background:white;border:1px solid var(--line);border-radius:16px;padding:15px}
+#edit{display:block}
+#result{display:none}
+main.results #edit{display:none}
+main.results #result:not([hidden]){display:grid;gap:12px}
+#edit h2{font-size:19px}
+#touchReset{display:inline-block!important;font-size:14px;min-height:36px;padding:3px 7px;border:0;color:var(--muted)}
+#careNameRow{margin-top:9px}
+label{font-size:14px;line-height:1.45;gap:6px}
+#fields{display:block}
+#fields>div{border-top:1px solid #e3eae5;margin-top:18px;padding-top:14px}
+h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+h3:before{content:"";width:4px;height:15px;background:#a96843;border-radius:4px}
+.inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.inputs label{justify-content:space-between}
+.unit{background:#f5f8f5;border-radius:9px;min-height:46px;padding:6px 9px;font-size:13px;gap:3px}
+.unit>span:last-child{white-space:nowrap}
+.unit input{height:31px}
+#edit .unit input{font-size:17px}
+#insuranceNote{margin-top:12px}
+#edit small,.note,footer p{font-size:14px}
+#error{position:static;font-size:14px}
+#result .hero{display:block!important;background:#e6eee8;color:var(--ink)}
+#result .hero .kpis,.hero #state{display:none}
+.hero #product{font-size:16px}
+.hero p{padding-top:4px;color:var(--ink);border:0}
+.row{padding:10px 0;gap:10px}
+.metrics{grid-template-columns:minmax(0,1fr)}
+.row b{font-size:16px}
+.row span{flex-shrink:0}
+#channel,#scenario{overflow:visible}
+table{table-layout:fixed;width:100%}
+td,th,td:last-child,th:last-child,td:first-child,th:first-child{white-space:normal;overflow-wrap:anywhere;padding:9px 2px;font-size:13px;line-height:1.4}
+th:first-child{width:26%}
+#scenario th:last-child{width:15%}
+#scenario th:nth-child(4){width:20%}
+#scenario th:nth-child(2){width:20%}
+#scenario th:nth-child(3){width:19%}
+#actionRow{display:flex!important;gap:9px;margin:14px 0}
+#actionRow button{flex:1;padding:6px;background:#fff;font-size:15px;min-height:48px}
+#actionRow button:first-child{background:var(--green);color:white;border-color:var(--green)}
+footer{margin-top:20px}
+footer p{margin-top:10px}
+#edit input,#edit select,#careName{scroll-margin:145px 0 70px}
+#edit,#result{scroll-margin-top:130px}
+}
+@media screen and (max-width:365px){
+main{padding-left:9px;padding-right:9px}
+#edit,#result section{padding:12px}
+#tabs button{font-size:13px}
+#quick button{padding:0 4px;font-size:13px}
+#quick .live>div+div{padding-left:6px}
+#quick .live{padding:10px 11px}
+#quick .nav{padding-left:10px}
+#liveStatus{font-size:12px}
+.unit{padding:5px 6px}
+.inputs{gap:10px 7px}
+}
+@media screen and (max-height:450px){#quick{position:relative}}
+@media print{#copyPanel,#startup,#toast{display:none!important}}
+
+@media screen and (max-width:365px){header span{letter-spacing:-.4px;font-size:12px}#shareLink{font-size:13px;padding:0}}
+
+@media screen and (max-width:910px){
+ #explain{font-size:13px;background:#fff2e7;color:#843d1f;padding:8px 12px}
+ #quick span#liveStatus{color:#ffebbe}
+ #liveStatus{line-height:1.2}
+ .hero .head{display:block}
+ #edit .unit select{background:linear-gradient(45deg,transparent 50%,#124c46 50%) calc(100% - 5px) 50%/6px 6px no-repeat,linear-gradient(135deg,#124c46 50%,transparent 50%) 100% 50%/6px 6px no-repeat}
+ .unit:has(select):after{display:none}
+ #fields label{min-width:0}
+ #hint{line-height:1.55}
+}
+@media screen and (min-width:911px){#edit .unit select{appearance:auto;-webkit-appearance:menulist}.unit:has(select):after{display:none}}
+</style>
+</head>
+<body>
+<section id="startup">
+<h1>森林北　/　单品测算</h1>
+<p>如果只看到这个提示，当前窗口没有运行试算程序。请打开网页版，或将下方网址复制到 Safari 或其他浏览器。</p>
+<a href="https://gaven720915.github.io/Joyuctc/">打开手机网页版</a><p>长按复制网址</p><code>https://gaven720915.github.io/Joyuctc/</code>
+</section>
+<main>
+<header><span>森林北　/　单品测算（含自主品牌研究）</span><small>离线计算 · 2026.12.27</small><button class="touch" id="shareLink" type="button">复制链接</button></header>
+<div class="intro"><h1>单品试算器</h1><p><strong>所有预设均为假设</strong>　每支付单一套，金额单位为人民币元。修改数字即时重算。切换预设会保留各自的品名和参数。刷新页面后恢复默认值。</p></div>
+<div class="tools">
+<div class="tabs" id="tabs" role="group" aria-label="预设情景"></div>
+<div class="tabs"><button type="button" id="reset">恢复当前预设</button><button type="button" id="print">打印 / 存为 PDF</button></div>
+</div>
+<div id="quick" class="touch">
+<div class="live" aria-live="polite"><div><span>单笔贡献 / 元</span><b id="quickCm"></b></div><div><span>贡献率</span><b id="quickRate"></b></div><div><span>单笔门槛 / 元</span><b id="quickTarget"></b></div></div>
+<div class="nav"><span id="liveStatus"></span><button id="seeInputs" type="button" aria-pressed="true">试算参数</button><button id="seeDetails" type="button" aria-pressed="false">收益明细</button></div>
+<div id="explain" hidden></div></div>
+<p class="touch" id="hint">预设均为假设，每支付单一套。修改后即时计算，切换预设保留输入，刷新后重置。</p>
+<div class="grid">
+<aside id="edit"><div class="head"><h2>试算参数</h2><button class="touch" id="touchReset" type="button">恢复预设</button><a class="jump" href="#result">查看结果 ↓</a></div>
+<label id="careNameRow" for="careName">品名<span class="unit"><input id="careName" type="text" placeholder="请输入品名" autocomplete="off"><span class="printOnly" id="printName"></span></span></label>
+<div id="fields"></div>
+<p class="note">退货回收按可收回的货值估计。本批不复售退件。税费预留仅为管理预算，不能作为税率申报。</p>
+<div role="alert" class="warn" id="error" hidden></div>
+<a class="jump" href="#result">查看计算结果 ↓</a>
+</aside>
+<div id="result">
+<section class="hero" aria-live="polite">
+<div class="head"><h2 id="product"></h2><span id="state"></span></div>
+<div class="kpis"><div><small>单笔贡献 / 元</small><b id="cm"></b></div><div><small>贡献率</small><b id="rate"></b></div><div><small>单笔门槛 / 元</small><b id="target"></b></div></div>
+<p id="advice"></p>
+</section>
+<section>
+<h2><i>01</i>单件收益分析</h2>
+<div class="metrics" id="profit"></div>
+<div class="breakdown" id="bar" aria-hidden="true"></div><div class="chips" id="legend"></div>
+<p class="note">色带表示每支付单的变动成本构成。门槛按最低贡献金额与净收入乘最低贡献率两者取高。上限按单因素反推，其他输入不变。两位小数为近似值，实际报价请代入复核。</p>
+</section>
+<section id="batch">
+<h2><i>02</i>库存占款与试验损益</h2>
+<div class="metrics" id="stock"></div>
+<div class="warn" id="short" hidden></div>
+<p class="note">按全部货款先付、无账期和无中途回款估算现金需求，另备店铺保证金、退款周转与应急资金。清零损益假设未发库存与回收退货的剩余货值全部核销。</p>
+</section>
+<section>
+<h2><i>03</i>同样的直播时间，分销是否更划算</h2>
+<div id="channel"></div><div class="metrics" id="delta"></div>
+<p class="note">使用同口径商品曝光去重人数和讲解时长。对照为分销到手佣金减去相应变动成本后的贡献，两边均未扣项目固定费。每分钟对照按相同曝光密度折算。机会成本回本假定转化、投放和曝光效率可以复制。</p>
+</section>
+<section>
+<div class="head"><h2><i>04</i>敏感性分析</h2><small>每次仅改变一项</small></div>
+<div id="scenario"></div>
+<p class="note">所有变化以当前输入为基准。比例最高按 100% 计算，价格、货价和获客成本最低按 0 元计算。</p>
+</section>
+<a class="jump" href="#edit">返回调整参数 ↑</a>
+</div>
+</div>
+<div class="touch" id="actionRow"><button id="viewToggle" type="button">查看收益明细</button><button id="copyResult" type="button">复制结果</button><button id="touchPrint" type="button">打印 / PDF</button></div>
+<footer>
+<h2>口径与限制</h2>
+<p><b>净收入</b>　发出比例 = 1 − 发前取消率。每支付单净收入 = 发出比例 × (1 − 发后全退率) × 实付价。只模拟全额退款，不含部分退款、额外运费或补贴。</p>
+<p><b>单笔贡献</b>　净收入扣去按净收入简化估算的平台费、外部佣金、税费预留，再扣消耗货值、正向费用、运费险保费（如选）、逆向净损、客服和获客。消耗货值 = 发出比例 × (1 − 发后全退率 × 货值回收比) × 到仓货价。逆向净损不重复计退件货值。</p>
+<p><b>决策边界</b>　保本价和保本获客仅针对变动成本。回本单量按固定试验费除以正单笔贡献向上取整。未含日常固定工资、场地、主播时间与资金成本。结果不能代表会计净利润。质量、合规、稳定复测均通过后再考虑扩量。</p>
+<p>所有参数仅在本页计算，不上传数据。数字显示时四舍五入，判定采用未取整值。请用抖店结算明细、退货数据及工厂报价替换预设。</p>
+</footer>
+</main>
+<div id="toast" hidden role="status"></div>
+<dialog id="copyPanel" aria-labelledby="copyLabel"><h2 id="copyLabel">请长按下方文字复制</h2><textarea id="copyText" readonly></textarea><button id="closeCopy" type="button">关闭</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const basis={P:49.9,c:3,r:8,v:0,f:5,d:5,t:3,U:18,S:5.8,B:8,H:1.2,A:6,F:3000,M:110,N:100,X:10000,L:30,D:80,m:8,g:20,z:1.2};
+const presets=[['家居旅行',{}],['个人养护',{P:59.9,r:12,v:50,U:21,S:6.5,B:9,A:8}],['健康保健',{U:16,A:4}],['新疆元素',{P:44.9,U:21,r:15,A:10}]];
+const blocks=[
+['收款与退货',[['P','实付价','元'],['c','发前取消率','%'],['r','发后全退率 / 发出单','%'],['v','退件货值回收比','%']]],
+['到仓与履约',[['U','含税到仓货价','元/套'],['S','包装仓配及正向','元/发单'],['B','逆向净损','元/退单'],['H','客服等变动成本','元/支付单']]],
+['销售与税费',[['f','平台费率','%'],['d','外部佣金率','%'],['t','税费预留比例','%'],['A','混合获客成本','元/支付单']]],
+['试验规模',[['F','固定试验费','元'],['M','买断量','套'],['N','支付订单','单'],['X','商品曝光 UV','人']]],
+['直播对照',[['L','讲解时长','分钟'],['D','分销贡献 / 千 UV','元']]],
+['扩量候选门槛',[['m','最低单笔贡献','元'],['g','最低贡献率','%'],['z','相对分销目标','倍']]]
+];
+const insuranceInputs=`
+<label for="insured">是否包含运费险<span class="unit"><select id="insured" aria-describedby="insuranceNote"><option value="no" selected>否</option><option value="yes">是</option></select><span class="printOnly" id="printInsured"></span></span></label>
+<label id="premiumRow" for="premium">运费险保费<span class="unit"><input id="premium" type="number" inputmode="decimal" min="0" max="100000000" step="any" placeholder="不计入" aria-describedby="insuranceNote" disabled><span class="printOnly" id="printPremium"></span><span>元/发货单</span></span></label>`;
+const insuranceNote='<p class="note" id="insuranceNote">选“是”时，每支付单保费 =（1 − 发前取消率）× 每发货单保费。发后退货仍计费。正向费用请剔除保费，逆向净损只填扣除理赔后自付的退货损失，不含保费和退件货值。</p>';
+const fields=[].concat(...blocks.map(a=>a[1]));
+let active=0;
+const itemNames=presets.map(()=>'');
+$('careName').addEventListener('input',()=>{itemNames[active]=$('careName').value;syncPrintName()});
+function syncPrintName(){
+ const name=$('careName').value;
+ $('printName').textContent=name.trim()?name:'未填写';
+}
+function syncPrintValues(){
+ syncPrintName();
+ const enabled=$('insured').value==='yes';
+ $('premium').disabled=!enabled;
+ $('premium').placeholder=enabled?'请输入保费':'不计入';
+ $('printInsured').textContent=enabled?'是':'否';
+ $('printPremium').textContent=enabled?($('premium').value||'—'):'0';
+ fields.forEach(([k])=>{$('printValue_'+k).textContent=$(k).value||'—'});
+}
+if(typeof window!=='undefined')window.addEventListener('beforeprint',syncPrintValues);
+const money=n=>!Number.isFinite(n)?'—':(Math.abs(n)<.00000001?0:n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>Number.isFinite(n)?money(n*100)+'%':'—';
+const num=n=>Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:2}):'—';
+const css=n=>typeof n==='number'&&n<0?'neg':'';
+const limit=n=>n<0?'无解':money(n);
+const rows=(id,data)=>{$(id).innerHTML=data.map(([label,n])=>'<div class="row"><span>'+label+'</span><b class="'+css(n)+'">'+(typeof n==='string'?n:money(n))+'</b></div>').join('')};
+function calc(a){
+const {P,U,S,B,H,A,F,M,N,X,L,D,m,z}=a;
+const c=a.c/100,r=a.r/100,v=a.v/100,fee=(a.f+a.d+a.t)/100,g=a.g/100;
+const s=1-c,k=s*(1-r),G=k*P,W=s*(1-r*v);
+const insurance=a.insured?s*a.premium:0;
+const costs=[G*fee,W*U,s*S,s*r*B,H,A];
+if(a.insured)costs.push(insurance);
+const C=W*U+s*S+s*r*B+H+A+insurance,CM=G*(1-fee)-C,target=Math.max(m,g*G);
+const remain=(M-N*W)*U, batch=N*CM-F, cash=F+M*U+N*(s*S+s*r*B+H+A+insurance);
+const uv=1000*N*CM/X, minute=N*CM/L, pass=CM>=target && G>0, channel=uv>=D*z;
+return {s,k,G,W,r,fee,costs,insurance,C,CM,target,remain,batch,cash,uv,minute,pass,channel,short:M+1e-9<N*s};
+}
+function load(i){
+active=i;
+$('insured').value='no';
+$('premium').value='';
+$('careName').value=itemNames[i];
+const obj={...basis,...presets[i][1]};
+fields.forEach(([k])=>{$(k).value=obj[k]});
+syncPrintValues();
+[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));
+draw();
+}
+function draw(){
+const a={},bad=[];
+fields.forEach(([k,n,u])=>{
+const el=$(k),val=Number(el.value);
+const invalid=el.value.trim()===''||!Number.isFinite(val)||val<0||val>Number(el.max)||('MNX'.includes(k)&&!Number.isInteger(val))||('XL'.includes(k)&&val<=0);
+el.setAttribute('aria-invalid',invalid?'true':'false');
+if(invalid)bad.push(n);
+a[k]=val;
+});
+a.insured=$('insured').value==='yes';
+const premium=$('premium');
+a.premium=a.insured?Number(premium.value):0;
+const invalidPremium=a.insured&&(premium.value.trim()===''||!Number.isFinite(a.premium)||a.premium<0||a.premium>Number(premium.max));
+premium.setAttribute('aria-invalid',String(invalidPremium));
+const err=invalidPremium?'请填写每发货单的运费险保费，金额范围为 0 至 1 亿元。':bad.length?'请检查「'+bad.join('、')+'」。金额和数量不得为负，比例限 0–100%，套数、单量和人数为整数，曝光和时长须大于零。数量与金额最高 1 亿。':a.f+a.d+a.t>=100?'平台费、外部佣金和税费预留之和须低于 100%。':'';
+$('error').textContent=err;$('error').hidden=!err;$('result').hidden=!!err;if(err){quick(err,a);return}
+const o=calc(a),{CM,G,k,fee,W,s,pass,channel,target,short,costs}=o;
+const changed=a.insured||fields.some(([k])=>a[k]!==({...basis,...presets[active][1]})[k]);
+$('product').textContent=presets[active][0]+(changed?' · 已调整':' · 预设假设');
+$('cm').textContent=money(CM);$('rate').textContent=G?pct(CM/G):'—';$('target').textContent=money(target);
+const status=(short||a.M<a.N)?'买断库存不足':!pass?'单笔未过线':!a.N?'暂无支付单':!channel?'分销对照未过线':'达到复测条件';
+$('state').textContent=status;$('state').className=pass&&channel&&!short&&a.M>=a.N&&a.N?'':'fail';
+$('advice').textContent=(pass?'单笔比门槛多 '+money(CM-target)+' 元。':'单笔还差 '+money(Math.max(0,target-CM))+' 元。')+(a.N?(channel?'每千曝光达到对照目标。':'每千曝光还差 '+money(a.D*a.z-o.uv)+' 元。'):'支付量为零，暂无真实比较。')+(o.batch<0?'本批尚未收回固定试验费。':'');
+rows('profit',[['净收入 / 支付单',G],['最终留单比例',pct(k)],['保本实付价',k?money(o.C/(k*(1-fee))):'无留单'],['保本获客上限',limit(a.A+CM)],['达标到仓价上限',W?limit(a.U+(CM-target)/W):(pass?'不受货价影响':'无解')],['达标获客上限',limit(a.A+CM-target)],['收回固定费所需单量',!a.F?'0 单':CM>0?num(Math.ceil(a.F/CM))+' 单':'无法回收'],['变动成本合计',o.C+G*fee]]);
+const palette=['#7e9b91','#124c46','#ba744c','#854b37','#9e9d73','#4f7a90'],parts=['费佣及税费预留','货值','正向','逆向','客服','获客'];
+if(a.insured){palette.push('#71628c');parts.push('运费险')}
+const total=costs.reduce((x,y)=>x+y,0);
+$('bar').innerHTML=costs.map((c,i)=>'<span style="width:'+(total?100*c/total:0)+'%;background:'+palette[i]+'"></span>').join('');
+$('legend').innerHTML=costs.map((c,i)=>'<span style="--c:'+palette[i]+'">'+parts[i]+' '+money(c)+'</span>').join('');
+rows('stock',[['预计发出 / 全退',num(a.N*s)+' / '+num(a.N*s*o.r)+' 套'],['预计未发库存',short?'缺 '+num(a.N*s-a.M)+' 套':num(a.M-a.N*s)+' 套'],['先付货款',a.M*a.U],['回款前现金需求',short?'需先补货':o.cash],['剩余货值',short?'需先补货':o.remain],['本批贡献减固定费',short?'需先补货':o.batch],['剩余货值清零后',short?'需先补货':o.batch-o.remain],['货值清零损失',short?'需先补货':o.remain],...(a.insured?[['本批预计保费（已计入）',a.N*o.insurance],['每支付单保费',o.insurance]]:[])]);
+$('short').hidden=!short&&a.M>=a.N;
+$('short').textContent=short?'预计出货超过买断量。请先将买断量提高至至少 '+num(Math.ceil(a.N*s))+' 套，或减少支付单量。上方单笔及下方渠道仅作理论估算。':'预期库存足够，但若无人取消将短缺 '+num(a.N-a.M)+' 套。直播限售按实际可发库存设置。';
+const den=a.X/(1000*a.L);
+$('channel').innerHTML='<table><thead><tr><th>贡献 / 元</th><th>自有品牌</th><th>分销对照</th><th>目标 ×'+num(a.z)+'</th></tr></thead><tbody><tr><td>每千曝光 UV</td><td>'+money(o.uv)+'</td><td>'+money(a.D)+'</td><td>'+money(a.D*a.z)+'</td></tr><tr><td>每讲解分钟</td><td>'+money(o.minute)+'</td><td>'+money(a.D*den)+'</td><td>'+money(a.D*den*a.z)+'</td></tr></tbody></table>';
+const diffBatch=CM*a.N-a.D*a.X/1000;
+rows('delta',[['比同曝光分销多赚 / 元',diffBatch],['扣分销机会成本回本',!a.F?'0 单':diffBatch>0&&a.N?num(Math.ceil(a.F*a.N/diffBatch))+' 单':'无法回收']]);
+quick("",a,o);
+const tests=[['当前值',{}],['实付价 −5 元',{P:Math.max(0,a.P-5)}],['到仓价 −2 元',{U:Math.max(0,a.U-2)}],['到仓价 +3 元',{U:a.U+3}],['获客 −2 元',{A:Math.max(0,a.A-2)}],['获客 +4 元',{A:a.A+4}],['全退率 +5 个百分点',{r:Math.min(100,a.r+5)}]];
+$('scenario').innerHTML='<table><thead><tr><th>变化</th><th>单笔贡献</th><th>较当前</th><th>贡献率</th><th>单笔门槛</th></tr></thead><tbody>'+tests.map(([name,x],i)=>{const t=calc({...a,...x}),diff=t.CM-CM;return '<tr class="'+(i?'':'base')+'"><td>'+name+'</td><td>'+money(t.CM)+'</td><td class="'+css(diff)+'">'+(diff>0?'+':'')+money(diff)+'</td><td>'+(t.G?pct(t.CM/t.G):'—')+'</td><td class="'+(t.pass?'':'neg')+'">'+(t.pass?'通过':'未达')+'</td></tr>'}).join('')+'</tbody></table>';
+}
+$('tabs').innerHTML=presets.map(([name])=>'<button type="button" aria-pressed="false">'+name+'</button>').join('');
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>load(i));
+$('fields').innerHTML=blocks.map(([title,items])=>'<div><h3>'+title+'</h3><div class="inputs">'+items.map(([k,name,unit])=>'<label for="'+k+'">'+name+'<span class="unit"><input type="number" inputmode="'+('MNX'.includes(k)?'numeric':'decimal')+'" min="0" max="'+(unit==='%'?100:100000000)+'" step="'+('MNX'.includes(k)?1:'any')+'" id="'+k+'"><span class="printOnly" id="printValue_'+k+'"></span><span>'+unit+'</span></span></label>').join('')+(title==='到仓与履约'?insuranceInputs:'')+'</div>'+(title==='到仓与履约'?insuranceNote:'')+'</div>').join('');
+$('insured').addEventListener('change',()=>{syncPrintValues();draw()});
+$('fields').addEventListener('input',()=>{syncPrintValues();draw()});$('reset').onclick=()=>{itemNames[active]='';load(active)};$('print').onclick=()=>{syncPrintValues();window.print()};
+let lastSummary='',toastTimer;
+load(0);
+const app=document.querySelector('main');
+const url='https://gaven720915.github.io/Joyuctc/';
+
+const drafts=presets.map(()=>null);
+function quick(message,a,o){
+ const invalid=!!message;
+ $('premiumRow').classList.toggle('off',!a.insured);
+ $('quickCm').textContent=invalid?'—':$('cm').textContent;
+ $('quickRate').textContent=invalid?'—':$('rate').textContent;
+ $('quickTarget').textContent=invalid?'—':$('target').textContent;
+ $('liveStatus').textContent=invalid?(message.indexOf('保费')>=0?'请填写保费':'请检查参数'):$('state').textContent;
+ $('liveStatus').title=message||$('advice').textContent;
+ $('explain').textContent=invalid?message:'';
+ $('explain').hidden=!invalid;
+ if(invalid){lastSummary='';return}
+ const cash=o.short?'需先补货':money(o.cash)+' 元';
+ lastSummary=['实付价 '+money(a.P)+' 元 / 套','单笔贡献 '+money(o.CM)+' 元　贡献率 '+$('rate').textContent,'单笔门槛 '+money(o.target)+' 元','支付 '+num(a.N)+' 单　预计发货 '+num(a.N*o.s)+' 单','运费险 '+(a.insured?money(a.premium)+' 元 / 发货单':'不包含'),'本批贡献减固定费 '+(o.short?'需先补货':money(o.batch)+' 元'),'回款前现金需求 '+cash,'判断　'+$('state').textContent,'按当前参数试算，每支付单一套。'].join('\n');
+}
+function switchView(detail,scroll){
+ if(detail&&$('result').hidden){detail=false;const bad=document.querySelector('input[aria-invalid=true]');if(bad){bad.focus();bad.scrollIntoView({block:'center'});scroll=false}else{showToast($('error').textContent)}}
+ app.classList.toggle('results',detail);
+ $('seeDetails').setAttribute('aria-pressed',String(detail));
+ $('seeInputs').setAttribute('aria-pressed',String(!detail));
+ $('viewToggle').textContent=detail?'返回修改参数':'查看收益明细';
+ if(scroll)window.scrollTo(0,0);
+}
+function showToast(text){
+ $('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{$('toast').hidden=true},2400);
+}
+function restore(){
+ if(!window.confirm('恢复'+presets[active][0]+'的默认参数并清空品名？'))return;
+ drafts[active]=null;itemNames[active]='';load(active);switchView(false,true);
+}
+function manualCopy(text){
+ const d=$('copyPanel');$('copyText').value=text;
+ if(typeof d.showModal==='function'){d.showModal();$('copyText').focus();$('copyText').select()}
+ else window.prompt('请长按复制',text);
+}
+function copyString(text,ok){
+ try{
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+ navigator.clipboard.writeText(text).then(()=>showToast(ok),()=>manualCopy(text));return}
+ }catch(e){}
+ manualCopy(text);
+}
+function setupMobile(){
+ $('seeInputs').onclick=()=>switchView(false,true);
+ $('seeDetails').onclick=()=>switchView(true,true);
+ $('viewToggle').onclick=()=>switchView(!app.classList.contains('results'),true);
+ $('shareLink').onclick=()=>copyString(url,'已复制网址，不含本次输入');
+ $('copyResult').onclick=()=>{
+ if(!lastSummary){switchView(true,false);return}
+ const name=$('careName').value.trim();
+ copyString('森林北　/　单品测算\n'+presets[active][0]+(name?'　'+name:'')+'\n'+lastSummary,'已复制本次测算摘要');
+ };
+ $('closeCopy').onclick=()=>$('copyPanel').close();
+ $('reset').onclick=$('touchReset').onclick=restore;
+ $('touchPrint').onclick=$('print').onclick=()=>{
+ if($('result').hidden){switchView(true,false);return}
+ syncPrintValues();
+ if(typeof window.print==='function')window.print();else showToast('请在浏览器中使用系统打印或复制结果');
+ };
+ Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>{
+ if(i===active)return;
+ const data={};
+ fields.forEach(([k])=>{data[k]=$(k).value});
+ data.insured=$('insured').value;data.premium=$('premium').value;
+ drafts[active]=data;load(i);
+ if(drafts[i]){
+ Object.keys(drafts[i]).forEach(k=>{$(k).value=drafts[i][k]});
+ syncPrintValues();draw();
+ }
+ switchView(false,true);
+ });
+ $('fields').addEventListener('focusin',function(e){
+ const t=e.target;
+ if(t.tagName==='INPUT'&&t.type==='number'&&t.value!=='')setTimeout(()=>{if(document.activeElement===t)try{t.select()}catch(err){}},40)
+ });
+ document.documentElement.classList.add('ready');
+}
+setupMobile();
+
+</script>
+</body>
+</html>
